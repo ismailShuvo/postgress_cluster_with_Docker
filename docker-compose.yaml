@@ -1,0 +1,66 @@
+services:
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.13
+    container_name: etcd
+    environment:
+      ETCD_NAME: etcd
+      ETCD_INITIAL_CLUSTER: etcd=http://etcd:2380
+      ETCD_INITIAL_CLUSTER_STATE: new
+      ETCD_INITIAL_CLUSTER_TOKEN: etcd-cluster-1
+      ETCD_INITIAL_ADVERTISE_PEER_URLS: http://etcd:2380
+      ETCD_ADVERTISE_CLIENT_URLS: http://etcd:2379
+      ETCD_LISTEN_PEER_URLS: http://0.0.0.0:2380
+      ETCD_LISTEN_CLIENT_URLS: http://0.0.0.0:2379
+    ports:
+      - "2379:2379"
+
+  postgres1:
+    build: .
+    container_name: postgres1
+    hostname: postgres1
+    volumes:
+      - ./postgres1_data:/var/lib/postgresql/data
+      - ./postgres1/patroni.yml:/patroni.yml
+    command: ["/venv/bin/patroni", "/patroni.yml"]
+    depends_on:
+      - etcd
+
+  postgres2:
+    build: .
+    container_name: postgres2
+    hostname: postgres2
+    volumes:
+      - ./postgres2_data:/var/lib/postgresql/data
+      - ./postgres2/patroni.yml:/patroni.yml
+    command: ["/venv/bin/patroni", "/patroni.yml"]
+    depends_on:
+      - etcd
+
+  postgres3:
+    build: .
+    container_name: postgres3
+    hostname: postgres3
+    volumes:
+      - ./postgres3_data:/var/lib/postgresql/data
+      - ./postgres3/patroni.yml:/patroni.yml
+    command: ["/venv/bin/patroni", "/patroni.yml"]
+    depends_on:
+      - etcd
+
+  haproxy:
+    image: haproxy:2.8
+    container_name: haproxy
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg
+    depends_on:
+      - postgres1
+      - postgres2
+      - postgres3
+
+volumes:
+  postgres1_data:
+  postgres2_data:
+  postgres3_data:

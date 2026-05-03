@@ -1,0 +1,47 @@
+scope: pg-cluster
+namespace: /db/
+name: postgres1
+
+postgresql:
+  connect_address: postgres1:5432
+restapi:
+  listen: 0.0.0.0:8008
+  connect_address: postgres1:8008
+etcd3:
+  hosts: etcd:2379
+
+bootstrap:
+  dcs:
+    ttl: 30
+    loop_wait: 10
+    retry_timeout: 10
+    maximum_lag_on_failover: 1048576
+
+    postgresql:
+      use_pg_rewind: true
+      use_slots: true
+
+  initdb:
+    - encoding: UTF8
+    - data-checksums
+  postgresql:
+    use_pg_rewind: true
+    use_slots: true
+postgresql:
+  listen: 0.0.0.0:5432
+  connect_address: postgres1:5432
+  data_dir: /var/lib/postgresql/data
+  bin_dir: /usr/lib/postgresql/15/bin
+  pg_hba:
+    - local all all trust
+    - host all all 127.0.0.1/32 trust
+    - host all all 0.0.0.0/0 md5
+    - host replication replicator 127.0.0.1/32 md5
+    - host replication replicator 172.18.0.0/16 md5
+  authentication:
+    superuser:
+      username: postgres
+      password: postgres
+    replication:
+      username: replicator
+      password: replicator
